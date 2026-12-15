@@ -3,367 +3,555 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartHR → MF給与 従業員データ連携 仕様書</title>
-<meta name="color-scheme" content="dark">
+<title>月末に、データが届くまでのおはなし｜SmartHR → MF給与 従業員データ連携</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
 <style>
 :root{
-  --bg:#07080a; --bg2:#0c0d10; --fg:#eceef2; --sub:#8b909a; --dim:#4b505a;
-  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
-  --ac:#9aa6ff; --acg:rgba(154,166,255,.45);
-  --sans:"Inter Tight","Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --ink:#2d2a26; --sub:#6b645b; --paper:#fffdf6; --cream:#fbf5e6;
+  --yel:#f6d55c; --mint:#a8dcbc; --blue:#aecbee; --pink:#f5b8c4; --peach:#fbe3cf; --wood:#f1dcb8;
+  font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-padding-top:80px}
-body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.8;letter-spacing:.04em;line-break:strict;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-weight:700;line-height:1.3;letter-spacing:-.01em;font-feature-settings:"palt";text-wrap:balance}
+body{background:var(--paper);color:var(--ink);font-size:17px;line-height:1.9;letter-spacing:.05em;line-break:strict;overflow-wrap:anywhere;font-weight:500}
+h1,h2,h3{line-height:1.45;letter-spacing:.04em;font-feature-settings:"palt";text-wrap:balance;font-weight:900}
 p{text-wrap:pretty;word-break:auto-phrase}
 .nb{display:inline-block}
-.mono{font-family:var(--mono);letter-spacing:0}
-.label{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--sub);text-transform:uppercase}
-.label b{color:var(--ac);font-weight:500}
 
-/* nav */
-nav{position:fixed;inset:0 0 auto;z-index:50;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,4vw,48px);border-bottom:1px solid transparent;transition:background .4s,border-color .4s}
-nav.solid{background:rgba(7,8,10,.72);backdrop-filter:blur(14px);border-color:var(--line)}
-nav .mark{font-family:var(--mono);font-size:12px;color:var(--fg);display:flex;align-items:center;gap:10px}
-nav .mark i{width:8px;height:8px;border-radius:2px;background:var(--ac);box-shadow:0 0 12px var(--ac)}
-nav ul{display:flex;gap:28px;list-style:none}
-nav a{font-size:13px;color:var(--sub);text-decoration:none;transition:color .2s}
-nav a:hover,nav a.on{color:var(--fg)}
-#bar{position:fixed;top:0;left:0;height:1px;width:100%;transform-origin:0 0;transform:scaleX(0);background:var(--ac);z-index:60;box-shadow:0 0 8px var(--ac)}
+/* illustration strokes */
+.ill{overflow:visible}
+.ill *{stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ill .ns{stroke:none}
+.ill text{stroke:none;fill:var(--ink);font-family:inherit;font-weight:900}
+.ill .thin{stroke-width:2}
+
+/* header */
+header.top{position:fixed;inset:0 0 auto;z-index:50;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,40px);background:rgba(255,253,246,.9);backdrop-filter:blur(8px);border-bottom:3px solid var(--ink)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:16px;color:var(--ink);text-decoration:none}
+.logo svg{width:34px;height:34px}
+header nav{display:flex;gap:6px;align-items:center}
+header nav a{font-size:14px;font-weight:700;color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:999px}
+header nav a:hover{background:var(--cream)}
+header nav a.cta{background:var(--yel);border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);margin-left:6px}
 
 /* hero */
-.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:120px clamp(20px,6vw,88px) 64px;overflow:hidden;isolation:isolate}
-#shader{position:absolute;inset:0;z-index:-2}
+.hero{position:relative;padding:110px 20px 40px;text-align:center;overflow:hidden;isolation:isolate}
+#shader{position:absolute;inset:0;z-index:-1;opacity:.9}
 #shader canvas{width:100%!important;height:100%!important;display:block}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,8,10,.2) 0%,rgba(7,8,10,.35) 55%,var(--bg) 100%)}
-.hero h1{font-size:clamp(40px,7.4vw,104px);letter-spacing:-.035em;line-height:1.05;margin:22px 0 26px}
-.hero h1 .arrow{color:var(--ac);font-weight:500;text-shadow:0 0 28px var(--acg)}
-.hero h1 small{display:block;font-size:.42em;letter-spacing:-.01em;color:rgba(236,238,242,.7);margin-top:14px;font-weight:600}
-.hero p.lead{max-width:34em;color:rgba(236,238,242,.75);font-size:clamp(15px,1.5vw,18px)}
+.hero .kicker{display:inline-block;font-size:14px;font-weight:700;padding:4px 16px;border:2.5px solid var(--ink);border-radius:999px;background:#fff}
+.hero h1{font-size:clamp(28px,5vw,52px);margin:18px 0 10px}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--yel) 62%)}
+.hero p{color:var(--sub)}
+.hero .stage{max-width:880px;margin:24px auto 0}
+.hero .stage svg{width:100%;height:auto}
+.scrollhint{margin-top:8px;font-size:14px;font-weight:700;color:var(--sub)}
+.scrollhint span{display:inline-block;animation:bob 1.6s ease-in-out infinite}
 
-.track{position:relative;margin-top:clamp(48px,9vh,96px);max-width:1100px}
-.track .ln{position:absolute;left:0;right:0;top:5px;height:1px;background:var(--line2)}
-.track .spark{position:absolute;top:1px;left:0;width:120px;height:9px;margin-left:-120px;background:radial-gradient(closest-side,var(--ac),transparent);filter:blur(1px);animation:run 5.5s cubic-bezier(.6,0,.4,1) infinite}
-.track .spark::after{content:"";position:absolute;right:52px;top:3px;width:16px;height:3px;border-radius:2px;background:#fff}
-.track ol{position:relative;list-style:none;display:grid;grid-template-columns:repeat(6,1fr)}
-.track li{font-size:13px;color:var(--sub);padding-top:24px;position:relative}
-.track li::before{content:"";position:absolute;top:1px;left:0;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1px solid var(--line2)}
-.track li.hand::before{border-style:dashed;border-color:#d6b46a}
-.track li span{display:block;font-family:var(--mono);font-size:11px;color:var(--dim)}
+/* chapters */
+main{max-width:1080px;margin:0 auto;padding:0 20px}
+.chapter{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(64px,10vh,110px) 0}
+.chapter:nth-of-type(even) .scene{order:2}
+.scene svg{width:100%;height:auto}
+.badge{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:14px;padding:4px 14px 4px 6px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;box-shadow:2px 2px 0 var(--ink)}
+.badge i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--yel);border:2.5px solid var(--ink);font-style:normal;font-size:13px}
+.chapter h2{font-size:clamp(24px,3.2vw,34px);margin:16px 0 14px}
+.chapter p{color:var(--sub)}
+.chapter p b{color:var(--ink)}
+.connector{display:block;width:120px;height:90px;margin:-30px auto -40px}
+.connector path{stroke:var(--ink);stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round;fill:none}
 
-/* layout */
-main{max-width:1180px;margin:0 auto;padding:0 clamp(20px,5vw,64px)}
-section{padding:clamp(96px,14vh,160px) 0 0}
-.head{display:grid;grid-template-columns:200px 1fr;gap:24px;margin-bottom:56px}
-.head h2{font-size:clamp(28px,4vw,48px);letter-spacing:-.025em}
-.head p{color:var(--sub);margin-top:14px;max-width:36em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:14px;font-weight:700;padding:5px 14px;border:2.5px solid var(--ink);border-radius:999px;background:#fff}
+.chip.ok{background:var(--mint)} .chip.no{background:#eee;color:var(--sub);text-decoration:line-through;text-decoration-thickness:2px}
 
-/* flow (sticky) */
-.flow{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px)}
-.flow-vis{position:sticky;top:120px;height:min(560px,70vh);border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--bg2),var(--bg));overflow:hidden}
-.flow-vis .grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(circle at 50% 50%,#000 20%,transparent 75%);opacity:.6}
-.big{position:absolute;left:32px;bottom:24px;font-family:var(--sans);font-size:clamp(120px,15vw,220px);font-weight:600;letter-spacing:-.06em;line-height:1;color:transparent;-webkit-text-stroke:1px var(--line2)}
-.big b{color:var(--fg);-webkit-text-stroke:0;font-weight:600;text-shadow:0 0 40px var(--acg)}
-.rail{position:absolute;top:32px;bottom:32px;right:40px;width:1px;background:var(--line2)}
-.rail .fill{position:absolute;inset:0 0 auto;height:0;background:var(--ac);box-shadow:0 0 10px var(--ac)}
-.rail i{position:absolute;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1px solid var(--line2);transition:all .4s}
-.rail i.on{background:var(--ac);border-color:var(--ac);box-shadow:0 0 14px var(--ac)}
-.vis-title{position:absolute;left:32px;top:28px}
-.vis-title h3{font-size:clamp(22px,2.6vw,32px);margin-top:6px}
-.steps{list-style:none}
-.steps li{min-height:52vh;display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line);opacity:.28;transition:opacity .5s}
-.steps li.on{opacity:1}
-.steps li:last-child{min-height:40vh}
-.steps h3{font-size:clamp(22px,2.4vw,30px);margin:10px 0 12px}
-.steps p{color:var(--sub);max-width:28em}
-.pilltag{display:inline-block;margin-top:18px;font-family:var(--mono);font-size:11px;padding:3px 10px;border:1px solid var(--line2);border-radius:999px;color:var(--sub);width:max-content}
-.pilltag.hand{border-color:rgba(214,180,106,.45);color:#d6b46a}
+.honyaku{margin-top:20px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:4px 4px 0 var(--ink);overflow:hidden;font-size:14px}
+.honyaku .hd,.honyaku .r{display:grid;grid-template-columns:1fr 34px 1fr}
+.honyaku .hd{background:var(--cream);font-weight:900;border-bottom:3px solid var(--ink)}
+.honyaku .hd span,.honyaku .r span{padding:8px 12px}
+.honyaku .r+.r{border-top:2px dashed #d8cfc0}
+.honyaku .r span:nth-child(2){text-align:center;padding:8px 0;color:#e08a9b;font-weight:900}
+.honyaku small{display:block;color:var(--sub);font-size:12px}
+.honyaku .r span:last-child{background:#f4fbf6}
+.note{font-size:13px;color:var(--sub);margin-top:8px}
 
-/* transform showcase */
-.xf{display:grid;grid-template-columns:1fr 80px 1fr;align-items:stretch;border:1px solid var(--line);border-radius:16px;background:var(--bg2);overflow:hidden}
-.pane{padding:28px}
-.pane .label{display:flex;justify-content:space-between;margin-bottom:18px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
-.row .k{color:var(--sub)}
-.row .v{font-family:var(--mono);font-size:13px}
-.pane.dst .v{color:var(--fg)}
-.mid{position:relative;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-.mid .beam{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--ac),transparent);opacity:0}
-.xf-note{margin-top:16px;font-size:13px;color:var(--dim)}
+/* summary */
+.block{padding:clamp(64px,10vh,110px) 0 0}
+.block h2{font-size:clamp(24px,3.2vw,34px);text-align:center;margin-bottom:8px}
+.block .lead{text-align:center;color:var(--sub);margin-bottom:36px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.card{position:relative;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:22px 20px 20px;box-shadow:4px 4px 0 var(--ink)}
+.card .q{display:inline-block;font-size:13px;font-weight:900;padding:1px 12px;border-radius:999px;border:2.5px solid var(--ink);margin-bottom:10px}
+.card strong{display:block;font-size:20px;line-height:1.5}
+.card p{font-size:14px;color:var(--sub);margin-top:6px}
+.card:nth-child(1) .q{background:var(--yel)}.card:nth-child(2) .q{background:var(--mint)}.card:nth-child(3) .q{background:var(--blue)}.card:nth-child(4) .q{background:var(--pink)}
+.card:nth-child(odd){transform:rotate(-1deg)}.card:nth-child(even){transform:rotate(1deg)}
 
-/* scope */
-.rules{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.rules div{padding:28px 24px 30px 0}
-.rules div+div{padding-left:24px;border-left:1px solid var(--line)}
-.rules strong{display:block;font-size:clamp(20px,2.2vw,28px);letter-spacing:-.02em;margin:8px 0 6px}
-.rules p{font-size:13px;color:var(--sub)}
-.tbl{margin-top:48px;display:grid;grid-template-columns:200px 1fr;border-top:1px solid var(--line)}
-.tbl>div{padding:20px 0;border-bottom:1px solid var(--line)}
-.tbl .who{display:flex;justify-content:space-between;gap:16px;font-size:17px;font-weight:500}
-.tbl .who+.who{margin-top:10px}
-.tbl .who small{font-size:13px;color:var(--sub);font-weight:400}
-.tbl .x{color:var(--dim)}
-.tbl .x .who{color:var(--sub)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tool{display:flex;gap:16px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:20px;box-shadow:4px 4px 0 var(--ink)}
+.tool svg{flex:none;width:80px;height:80px}
+.tool h3{font-size:19px}
+.tool p{font-size:14px;color:var(--sub)}
 
-/* list */
-.list{list-style:none;border-top:1px solid var(--line)}
-.list li{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:24px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.list h3{font-size:19px}
-.list p{color:var(--sub);margin-top:4px}
-.list li.simple{grid-template-columns:200px 1fr}
-.list li.simple div{font-size:17px}
+.promise{list-style:none;max-width:760px;margin:0 auto;display:grid;gap:12px}
+.promise li{display:flex;gap:14px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px 18px}
+.promise li i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--mint);border:2.5px solid var(--ink);font-style:normal;font-weight:900}
 
-/* future */
-.future{position:relative;margin-top:clamp(96px,14vh,160px);padding:clamp(36px,5vw,64px);border:1px dashed var(--line2);border-radius:20px;overflow:hidden}
-.future::before{content:"";position:absolute;width:60%;height:140%;right:-20%;top:-70%;background:radial-gradient(closest-side,rgba(154,166,255,.16),transparent);pointer-events:none}
-.future h2{font-size:clamp(26px,3.4vw,40px);letter-spacing:-.02em;margin:10px 0 14px}
-.future>p{color:var(--sub);max-width:36em}
-.routes{margin-top:40px;display:grid;gap:14px}
-.route{display:grid;grid-template-columns:180px 1fr;gap:24px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
-.route h3{font-size:16px}
-.route h3 small{display:block;font-family:var(--mono);font-size:11px;color:var(--sub);font-weight:400;margin-top:4px}
-.path{display:flex;align-items:center;flex-wrap:wrap;gap:0;font-size:13px}
-.path span{padding:6px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--bg)}
-.path i{position:relative;width:40px;height:1px;background-image:linear-gradient(90deg,var(--line2) 50%,transparent 50%);background-size:6px 1px;overflow:hidden}
-.path i::after{content:"";position:absolute;top:-1px;left:-12px;width:12px;height:3px;border-radius:2px;background:var(--ac);box-shadow:0 0 8px var(--ac);animation:dash 2.4s linear infinite}
-.route:nth-child(2) .path i::after{animation-delay:1.2s}
-.note{margin-top:32px;font-size:14px;color:#d6b46a;display:flex;gap:10px}
+/* sequel */
+.sequel{margin:clamp(80px,12vh,120px) 0 0;position:relative;background:var(--cream);border:3px dashed var(--ink);border-radius:28px;padding:clamp(28px,5vw,52px);display:grid;grid-template-columns:1fr 1.1fr;gap:32px;align-items:center}
+.sequel .badge i{background:var(--pink)}
+.sequel h2{font-size:clamp(22px,3vw,30px);margin:14px 0 12px}
+.sequel p{color:var(--sub)}
+.routes{display:grid;gap:12px;margin-top:20px}
+.route{background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:12px 16px;font-size:14px}
+.route b{display:block;font-size:16px}
+.route span{color:var(--sub)}
+.sequel .warn{margin-top:16px;font-size:14px;font-weight:700;background:var(--yel);border:2.5px solid var(--ink);border-radius:12px;padding:10px 14px}
 
-footer{max-width:1180px;margin:0 auto;padding:120px clamp(20px,5vw,64px) 48px;display:flex;justify-content:space-between;color:var(--dim);font-family:var(--mono);font-size:12px}
+footer{text-align:center;padding:90px 20px 40px}
+footer svg{width:140px;height:auto}
+footer p{font-size:14px;color:var(--sub);margin-top:8px}
 
-@keyframes run{0%{left:0;opacity:0}8%{opacity:1}92%{opacity:1}100%{left:100%;opacity:0}}
-@keyframes dash{to{left:100%}}
+/* motion helpers */
+@keyframes bob{50%{transform:translateY(6px)}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(30px)}}
+@keyframes twinkle{50%{opacity:.2;transform:scale(.7)}}
+.float{animation:float 3.2s ease-in-out infinite;transform-box:fill-box}
+.float.d1{animation-delay:-1s}.float.d2{animation-delay:-2s}
+.shake{animation:shake .5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 90%}
+.drift{animation:drift 7s ease-in-out infinite alternate}
+.twinkle{animation:twinkle 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 
-@media (max-width:900px){
-  nav ul{display:none}
-  .head,.tbl,.list li,.list li.simple,.route{grid-template-columns:1fr;gap:8px}
-  .flow{grid-template-columns:1fr}
-  .flow-vis{display:none}
-  .steps li{min-height:auto;padding:32px 0;opacity:1}
-  .steps li .label b{color:var(--ac)}
-  .xf{grid-template-columns:1fr}
-  .mid{height:48px;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .mid .beam{top:0;bottom:0;left:50%;width:1px;height:auto;background:linear-gradient(180deg,transparent,var(--ac),transparent)}
-  .rules{grid-template-columns:1fr 1fr}
-  .rules div:nth-child(3){padding-left:0;border-left:0}
-  .rules div:nth-child(n+3){border-top:1px solid var(--line)}
-  .track ol{grid-template-columns:repeat(3,1fr);row-gap:20px}
-  .track .ln,.track .spark{display:none}
+@media (max-width:860px){
+  header nav a:not(.cta){display:none}
+  .chapter{grid-template-columns:1fr;padding:56px 0}
+  .chapter:nth-of-type(even) .scene{order:0}
+  .scene{max-width:440px;margin:0 auto;width:100%}
+  .cards{grid-template-columns:1fr 1fr}
+  .tools,.sequel{grid-template-columns:1fr}
 }
+@media (max-width:520px){ .cards{grid-template-columns:1fr} .honyaku{font-size:13px} }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
-  .steps li{opacity:1}
 }
 </style>
 </head>
 <body>
-<div id="bar"></div>
-<nav id="nav">
-  <div class="mark"><i></i>HR / PAYROLL SYNC</div>
-  <ul>
-    <li><a href="#flow">流れ</a></li>
-    <li><a href="#transform">変換</a></li>
-    <li><a href="#scope">対象</a></li>
-    <li><a href="#sheets">シート</a></li>
-    <li><a href="#premise">前提</a></li>
-    <li><a href="#future">今後</a></li>
-  </ul>
-</nav>
 
-<header class="hero">
-  <div id="shader" aria-hidden="true"></div>
-  <div class="label hero-in"><b>●</b>&nbsp; Specification — 従業員データ連携</div>
-  <h1 class="hero-in"><span class="nb">SmartHR <span class="arrow">→</span></span> <span class="nb">MF給与</span><small><span class="nb">毎月末日に、</span><span class="nb">自動で届く。</span></small></h1>
-  <p class="lead hero-in"><span class="nb">SmartHRの従業員データを</span><span class="nb">MF給与の取込用CSVにして、</span><span class="nb">Slackに投稿します。</span></p>
-  <div class="track hero-in" aria-hidden="true">
-    <div class="ln"></div><div class="spark"></div>
-    <ol>
-      <li><span>01</span>起動</li><li><span>02</span>取得</li><li><span>03</span>変換</li>
-      <li><span>04</span>CSV作成</li><li><span>05</span>Slack投稿</li><li class="hand"><span>06</span>取込（手作業）</li>
-    </ol>
-  </div>
+<!-- reusable original character: a little robot (GAS) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="robo" viewBox="0 0 120 160">
+      <g class="ill">
+        <line x1="60" y1="18" x2="60" y2="7"/><circle cx="60" cy="6" r="5" fill="#f5b8c4"/>
+        <rect x="20" y="18" width="80" height="56" rx="18" fill="#fff"/>
+        <rect x="30" y="29" width="60" height="33" rx="11" fill="#aecbee"/>
+        <circle cx="47" cy="45" r="3.5" fill="#2d2a26"/><circle cx="73" cy="45" r="3.5" fill="#2d2a26"/>
+        <path d="M53 52 Q60 58 67 52" fill="none"/>
+        <circle class="ns" cx="37" cy="54" r="3.5" fill="#f5b8c4"/><circle class="ns" cx="83" cy="54" r="3.5" fill="#f5b8c4"/>
+        <rect x="52" y="74" width="16" height="8" fill="#fff"/>
+        <path d="M28 96 Q12 104 15 120" fill="none"/><path d="M92 96 Q108 104 105 120" fill="none"/>
+        <rect x="28" y="82" width="64" height="50" rx="14" fill="#f6d55c"/>
+        <text x="60" y="113" font-size="15" text-anchor="middle">GAS</text>
+        <rect x="40" y="132" width="14" height="16" rx="5" fill="#fff"/><rect x="66" y="132" width="14" height="16" rx="5" fill="#fff"/>
+      </g>
+    </symbol>
+    <symbol id="cloud" viewBox="0 0 120 60">
+      <path class="ill" d="M20 50 Q4 50 6 36 Q8 24 22 26 Q24 8 44 10 Q58 0 72 12 Q92 6 96 26 Q114 26 114 40 Q114 52 98 50 Z" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="logo" href="#top"><svg viewBox="0 0 120 160"><use href="#robo"/></svg>月末のおはなし</a>
+  <nav>
+    <a href="#ch1">おはなし</a>
+    <a href="#summary">まとめ</a>
+    <a href="#tools">どうぐ</a>
+    <a href="#promise">やくそく</a>
+    <a class="cta" href="#sequel">つづき →</a>
+  </nav>
 </header>
+
+<section class="hero" id="top">
+  <div id="shader" aria-hidden="true"></div>
+  <span class="kicker">SmartHR → MF給与　従業員データ連携</span>
+  <h1><span class="nb">月末に、</span><span class="nb"><em>データが届くまで</em>の</span><span class="nb">おはなし。</span></h1>
+  <p><span class="nb">主人公は、小さなロボットのGAS。</span><span class="nb">毎月末日に、ひとりで働きます。</span></p>
+  <div class="stage">
+    <svg class="ill" viewBox="0 0 880 340" role="img" aria-label="ロボットのGASと、カレンダー、書類、紙飛行機、箱の仲間たち">
+      <use href="#cloud" x="60" y="20" width="120" height="60" class="drift"/>
+      <use href="#cloud" x="690" y="40" width="100" height="50" class="drift" style="animation-delay:-3s"/>
+      <g class="float d2"><circle cx="820" cy="40" r="22" fill="#f6d55c"/><path d="M820 6v-6M850 40h8M842 16l6-6M842 64l6 6" fill="none"/></g>
+      <path d="M20 318 Q440 296 860 318" fill="none"/>
+      <!-- calendar -->
+      <g class="float d1">
+        <rect x="80" y="150" width="120" height="130" rx="12" fill="#fff"/>
+        <rect x="80" y="150" width="120" height="32" rx="12" fill="#f5b8c4"/>
+        <line x1="108" y1="142" x2="108" y2="160"/><line x1="172" y1="142" x2="172" y2="160"/>
+        <text x="140" y="250" font-size="52" text-anchor="middle">31</text>
+        <circle cx="140" cy="232" r="38" fill="none" stroke="#e08a9b" stroke-width="3"/>
+      </g>
+      <!-- folders -->
+      <g class="float">
+        <path d="M240 210 h40 l10 10 h50 v70 h-100 z" fill="#a8dcbc"/>
+        <path d="M250 200 h40 l10 10 h50 v70 h-100 z" fill="#aecbee"/>
+        <line x1="270" y1="245" x2="330" y2="245"/><line x1="270" y1="262" x2="315" y2="262"/>
+      </g>
+      <!-- robot hero -->
+      <use href="#robo" x="370" y="80" width="170" height="227"/>
+      <g class="float d1">
+        <rect x="520" y="170" width="70" height="88" rx="6" fill="#fff" transform="rotate(8 555 214)"/>
+        <text x="556" y="222" font-size="18" text-anchor="middle" transform="rotate(8 555 214)">CSV</text>
+      </g>
+      <!-- box -->
+      <g class="float d2">
+        <path d="M620 220 l60 -20 l60 20 v70 l-60 20 l-60 -20 z" fill="#f1dcb8"/>
+        <path d="M620 220 l60 20 l60 -20 M680 240 v70" fill="none"/>
+      </g>
+      <!-- paper plane -->
+      <g class="float">
+        <path d="M720 120 l100 -40 l-40 90 l-20 -30 z" fill="#fff"/><path d="M760 140 l60 -60" fill="none"/>
+        <path d="M640 150 q30 -30 70 -24" fill="none" stroke-dasharray="2 9"/>
+      </g>
+      <g class="twinkle"><path d="M330 120 l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6 l14 -6 z" fill="#f6d55c"/></g>
+      <g class="twinkle" style="animation-delay:-.9s"><path d="M600 100 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z" fill="#f5b8c4"/></g>
+    </svg>
+  </div>
+  <div class="scrollhint">おはなしは、下へつづきます <span>↓</span></div>
+</section>
 
 <main>
 
-<section id="flow">
-  <div class="head rv"><div class="label"><b>01</b> / Flow</div><div><h2>処理の流れ</h2><p>取得からSlackへの投稿までをGASが自動で行います。最後の取込だけを担当者が行います。</p></div></div>
-  <div class="flow">
-    <div class="flow-vis" aria-hidden="true">
-      <div class="grid"></div>
-      <div class="vis-title"><div class="label" id="visLabel">Step 01</div><h3 id="visTitle">起動</h3></div>
-      <div class="big"><b id="bigNum">01</b></div>
-      <div class="rail"><div class="fill" id="railFill"></div><i style="top:0"></i><i style="top:20%"></i><i style="top:40%"></i><i style="top:60%"></i><i style="top:80%"></i><i style="top:100%"></i></div>
+<!-- 1 -->
+<section class="chapter" id="ch1">
+  <div class="scene">
+    <svg class="ill" viewBox="0 0 400 300" role="img" aria-label="鳴っている目覚まし時計と、31日に丸がついたカレンダー">
+      <use href="#cloud" x="250" y="10" width="110" height="55" class="drift"/>
+      <rect x="30" y="70" width="150" height="180" rx="14" fill="#fff"/>
+      <rect x="30" y="70" width="150" height="38" rx="14" fill="#f5b8c4"/>
+      <line x1="62" y1="60" x2="62" y2="82"/><line x1="148" y1="60" x2="148" y2="82"/>
+      <text x="105" y="98" font-size="16" text-anchor="middle">12月</text>
+      <g class="ns" fill="#d8cfc0"><circle cx="55" cy="130" r="4"/><circle cx="80" cy="130" r="4"/><circle cx="105" cy="130" r="4"/><circle cx="130" cy="130" r="4"/><circle cx="155" cy="130" r="4"/><circle cx="55" cy="155" r="4"/><circle cx="80" cy="155" r="4"/><circle cx="105" cy="155" r="4"/><circle cx="130" cy="155" r="4"/><circle cx="155" cy="155" r="4"/></g>
+      <text x="105" y="226" font-size="46" text-anchor="middle">31</text>
+      <circle cx="105" cy="210" r="34" fill="none" stroke="#e08a9b"/>
+      <g class="shake" id="clock">
+        <circle cx="210" cy="64" r="11" fill="#f6d55c"/><circle cx="262" cy="64" r="11" fill="#f6d55c"/>
+        <circle cx="236" cy="104" r="40" fill="#a8dcbc"/><circle cx="236" cy="104" r="29" fill="#fff"/>
+        <path d="M236 104 v-18 M236 104 h14" fill="none"/>
+        <line x1="212" y1="140" x2="204" y2="152"/><line x1="260" y1="140" x2="268" y2="152"/>
+      </g>
+      <path d="M180 70 l-12 -8 M184 92 h-14 M292 70 l12 -8 M288 92 h14" fill="none"/>
+      <use href="#robo" x="270" y="130" width="120" height="160"/>
+      <path d="M20 290 Q200 280 390 290" fill="none"/>
+    </svg>
+  </div>
+  <div class="txt">
+    <span class="badge"><i>1</i>第1話</span>
+    <h2>月末の朝、目をさます</h2>
+    <p>毎月末日、<b>GASが動き出します。</b>GASには「月末」を指定するしくみがないので、毎朝起きては「明日は1日？」と確かめ、そうなら仕事を始めます。</p>
+  </div>
+</section>
+<svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M30 0 Q110 40 60 90"/></svg>
+
+<!-- 2 -->
+<section class="chapter" id="ch2">
+  <div class="scene">
+    <svg class="ill" viewBox="0 0 400 300" role="img" aria-label="SmartHRの書庫からフォルダを運ぶロボット">
+      <rect x="30" y="56" width="150" height="214" rx="12" fill="#f1dcb8"/>
+      <rect x="55" y="30" width="100" height="34" rx="10" fill="#fff"/>
+      <text x="105" y="53" font-size="15" text-anchor="middle">SmartHR</text>
+      <line x1="30" y1="130" x2="180" y2="130"/><line x1="30" y1="200" x2="180" y2="200"/>
+      <rect x="44" y="76" width="18" height="54" rx="3" fill="#aecbee"/><rect x="64" y="84" width="18" height="46" rx="3" fill="#f5b8c4"/><rect x="84" y="76" width="18" height="54" rx="3" fill="#a8dcbc"/><rect x="112" y="80" width="18" height="50" rx="3" fill="#f6d55c"/>
+      <rect x="44" y="146" width="18" height="54" rx="3" fill="#a8dcbc"/><rect x="64" y="150" width="18" height="50" rx="3" fill="#f6d55c"/><rect x="96" y="146" width="18" height="54" rx="3" fill="#aecbee"/><rect x="116" y="152" width="18" height="48" rx="3" fill="#f5b8c4"/>
+      <rect x="44" y="216" width="18" height="54" rx="3" fill="#f5b8c4"/><rect x="64" y="220" width="18" height="50" rx="3" fill="#aecbee"/>
+      <g id="flyFolders">
+        <path class="fly" d="M196 120 h22 l6 6 h26 v34 h-54 z" fill="#aecbee"/>
+        <path class="fly" d="M214 84 h22 l6 6 h26 v34 h-54 z" fill="#f5b8c4"/>
+        <path class="fly" d="M236 50 h22 l6 6 h26 v34 h-54 z" fill="#a8dcbc"/>
+      </g>
+      <use href="#robo" x="250" y="120" width="125" height="167"/>
+      <path d="M20 290 Q200 280 390 290" fill="none"/>
+    </svg>
+  </div>
+  <div class="txt">
+    <span class="badge"><i>2</i>第2話</span>
+    <h2>SmartHRへ、みんなのデータを取りに行く</h2>
+    <p>SmartHRのAPIから、従業員のデータを受け取ります。今日は月末日なので、<b>月末日時点のデータ</b>です。連れていくのは、この人たち。</p>
+    <div class="chips">
+      <span class="chip ok">在籍している全員</span><span class="chip ok">今月退職した人</span>
+      <span class="chip no">入社予定の人</span><span class="chip no">前に退職した人</span>
     </div>
-    <ol class="steps">
-      <li><div class="label"><b>01</b> / Trigger</div><h3>起動</h3><p>毎月末日にGASが起動します。GASには月末を指定するトリガーがないため、毎日起動して翌日が1日のときだけ処理を進めます。</p><span class="pilltag">自動</span></li>
-      <li><div class="label"><b>02</b> / Fetch</div><h3>取得</h3><p>SmartHRのAPIから従業員データを取得します。実行日は月末日なので、月末日時点のデータになります。</p><span class="pilltag">自動</span></li>
-      <li><div class="label"><b>03</b> / Map</div><h3>変換</h3><p>対応表にもとづいて、MF給与の取込形式に項目と値をそろえます。</p><span class="pilltag">自動</span></li>
-      <li><div class="label"><b>04</b> / Export</div><h3>CSV作成</h3><p>取込用シートをCSVに出力します。文字コードはMF給与のサンプルに合わせます。</p><span class="pilltag">自動</span></li>
-      <li><div class="label"><b>05</b> / Post</div><h3>Slack投稿</h3><p>Slack Botが、指定したチャンネルにCSVを投稿します。</p><span class="pilltag">自動</span></li>
-      <li><div class="label"><b>06</b> / Import</div><h3>取込</h3><p>担当者がCSVをMF給与に取り込みます。</p><span class="pilltag hand">手作業</span></li>
-    </ol>
+    <p class="note">入社予定の人は、まだ給与計算の対象ではありません。前に退職した人は、MF給与ですでに退職済みです。</p>
   </div>
 </section>
+<svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M90 0 Q10 40 60 90"/></svg>
 
-<section id="transform">
-  <div class="head rv"><div class="label"><b>02</b> / Transform</div><div><h2>変換のしくみ</h2><p>SmartHRの項目を、対応表にしたがってMF給与の項目名と値の形に置き換えます。</p></div></div>
-  <div class="xf rv" id="xf">
-    <div class="pane src">
-      <div class="label"><span>SmartHR</span><span>API</span></div>
-      <div class="row"><span class="k">社員番号</span><span class="v">0002</span></div>
-      <div class="row"><span class="k">姓 / 名</span><span class="v">佐藤 / 花子</span></div>
-      <div class="row"><span class="k">入社年月日</span><span class="v">2024-04-01</span></div>
-      <div class="row"><span class="k">退職年月日</span><span class="v">2026-12-31</span></div>
-      <div class="row"><span class="k">雇用形態</span><span class="v">正社員</span></div>
+<!-- 3 -->
+<section class="chapter" id="ch3">
+  <div class="scene">
+    <svg class="ill" viewBox="0 0 400 300" role="img" aria-label="ロボットが対応表を見ながら、SmartHRのカードをMF給与のカードに書き換えている">
+      <g transform="rotate(-6 90 150)">
+        <rect x="20" y="80" width="140" height="150" rx="12" fill="#fff"/>
+        <rect x="20" y="80" width="140" height="30" rx="12" fill="#aecbee"/>
+        <text x="90" y="101" font-size="13" text-anchor="middle">SmartHR</text>
+        <line x1="38" y1="132" x2="140" y2="132" class="thin"/><line x1="38" y1="158" x2="120" y2="158" class="thin"/><line x1="38" y1="184" x2="136" y2="184" class="thin"/><line x1="38" y1="210" x2="110" y2="210" class="thin"/>
+      </g>
+      <g transform="rotate(6 310 150)">
+        <rect x="240" y="80" width="140" height="150" rx="12" fill="#fff"/>
+        <rect x="240" y="80" width="140" height="30" rx="12" fill="#a8dcbc"/>
+        <text x="310" y="101" font-size="13" text-anchor="middle">MF給与</text>
+        <g id="mfLines"><line x1="258" y1="132" x2="360" y2="132" class="thin"/><line x1="258" y1="158" x2="340" y2="158" class="thin"/><line x1="258" y1="184" x2="356" y2="184" class="thin"/><line x1="258" y1="210" x2="330" y2="210" class="thin"/></g>
+      </g>
+      <use href="#robo" x="140" y="110" width="120" height="160"/>
+      <circle cx="186" cy="155" r="9" fill="none"/><circle cx="214" cy="155" r="9" fill="none"/><line x1="195" y1="155" x2="205" y2="155"/>
+      <g class="twinkle"><path d="M200 40 l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6 l14 -6 z" fill="#f6d55c"/></g>
+      <path d="M160 70 q40 -30 80 0" fill="none" stroke-dasharray="2 9"/><path d="M232 62 l10 8 l-12 4" fill="none"/>
+      <path d="M20 290 Q200 280 390 290" fill="none"/>
+    </svg>
+  </div>
+  <div class="txt">
+    <span class="badge"><i>3</i>第3話</span>
+    <h2>MF給与のことばに、ほんやくする</h2>
+    <p><b>対応表</b>を見ながら、項目の名前と値の形をMF給与に合わせます。退職した人は、<b>退職日</b>の欄に日付を入れて知らせます。</p>
+    <div class="honyaku" id="honyaku">
+      <div class="hd"><span>SmartHR</span><span></span><span>MF給与</span></div>
+      <div class="r"><span>社員番号<small>0002</small></span><span>→</span><span>従業員番号<small>0002</small></span></div>
+      <div class="r"><span>入社年月日<small>2024-04-01</small></span><span>→</span><span>入社日<small>2024/04/01</small></span></div>
+      <div class="r"><span>退職年月日<small>2026-12-31</small></span><span>→</span><span>退職日<small>2026/12/31</small></span></div>
+      <div class="r"><span>雇用形態<small>正社員</small></span><span>→</span><span>雇用区分<small>MF給与のコード</small></span></div>
     </div>
-    <div class="mid"><div class="beam"></div></div>
-    <div class="pane dst">
-      <div class="label"><span>MF給与</span><span>CSV</span></div>
-      <div class="row"><span class="k">従業員番号</span><span class="v">0002</span></div>
-      <div class="row"><span class="k">氏名</span><span class="v">佐藤 花子</span></div>
-      <div class="row"><span class="k">入社日</span><span class="v">2024/04/01</span></div>
-      <div class="row"><span class="k">退職日</span><span class="v">2026/12/31</span></div>
-      <div class="row"><span class="k">雇用区分</span><span class="v">正社員 → コード</span></div>
+    <p class="note">※ 項目名と値は例です。実際の対応は対応表で決めます。</p>
+  </div>
+</section>
+<svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M30 0 Q110 40 60 90"/></svg>
+
+<!-- 4 -->
+<section class="chapter" id="ch4">
+  <div class="scene">
+    <svg class="ill" viewBox="0 0 400 300" role="img" aria-label="CSVの紙を段ボール箱に詰めるロボット">
+      <g id="papers">
+        <g class="paper"><rect x="90" y="20" width="56" height="70" rx="5" fill="#fff"/><line x1="102" y1="42" x2="134" y2="42" class="thin"/><line x1="102" y1="56" x2="128" y2="56" class="thin"/></g>
+        <g class="paper"><rect x="150" y="10" width="56" height="70" rx="5" fill="#fff"/><line x1="162" y1="32" x2="194" y2="32" class="thin"/><line x1="162" y1="46" x2="188" y2="46" class="thin"/></g>
+      </g>
+      <path d="M60 160 l90 -28 l90 28 v96 l-90 28 l-90 -28 z" fill="#f1dcb8"/>
+      <path d="M60 160 l90 28 l90 -28 M150 188 v96" fill="none"/>
+      <path d="M60 160 l-24 -30 l90 -28 l24 30 M240 160 l24 -30 l-90 -28" fill="#f8e9cf"/>
+      <rect x="82" y="210" width="50" height="26" rx="5" fill="#fff" transform="skewY(16)"/>
+      <text x="108" y="258" font-size="14" text-anchor="middle" transform="skewY(16)">CSV</text>
+      <use href="#robo" x="262" y="122" width="125" height="167"/>
+      <path d="M20 290 Q200 280 390 290" fill="none"/>
+    </svg>
+  </div>
+  <div class="txt">
+    <span class="badge"><i>4</i>第4話</span>
+    <h2>CSVにまとめて、箱づめ</h2>
+    <p>取込用シートに並べて、CSVに書き出します。毎月、<b>全員分をまるごと</b>。MF給与は従業員番号を目印に上書きするので、それで大丈夫です。文字コードは、MF給与のサンプルに合わせます。</p>
+  </div>
+</section>
+<svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M90 0 Q10 40 60 90"/></svg>
+
+<!-- 5 -->
+<section class="chapter" id="ch5">
+  <div class="scene">
+    <svg class="ill" viewBox="0 0 400 300" role="img" aria-label="紙飛行機がSlackのチャンネルの郵便受けへ飛んでいく">
+      <use href="#cloud" x="150" y="20" width="110" height="55" class="drift"/>
+      <path id="flight" d="M70 190 C 140 60, 230 210, 300 110" fill="none" stroke-dasharray="2 10"/>
+      <g id="plane"><path d="M-22 -10 l44 -12 l-14 36 l-8 -12 z" fill="#fff"/><path d="M0 2 l22 -24" fill="none"/></g>
+      <rect x="296" y="120" width="12" height="150" fill="#f1dcb8"/>
+      <path d="M260 86 h80 a20 20 0 0 1 20 20 v40 h-120 v-40 a20 20 0 0 1 20 -20 z" fill="#f5b8c4"/>
+      <rect x="270" y="112" width="60" height="18" rx="4" fill="#fff"/>
+      <text x="300" y="126" font-size="11" text-anchor="middle">#給与</text>
+      <use href="#robo" x="20" y="150" width="100" height="134"/>
+      <path d="M118 196 l14 -16" fill="none"/>
+      <path d="M20 290 Q200 280 390 290" fill="none"/>
+    </svg>
+  </div>
+  <div class="txt">
+    <span class="badge"><i>5</i>第5話</span>
+    <h2>Slackのチャンネルへ届ける</h2>
+    <p>Slack Botが、決まったチャンネルにCSVを届けます。個人情報が入っているので、<b>限られた人だけのチャンネル</b>に届けます。</p>
+  </div>
+</section>
+<svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M30 0 Q110 40 60 90"/></svg>
+
+<!-- 6 -->
+<section class="chapter" id="ch6">
+  <div class="scene">
+    <svg class="ill" viewBox="0 0 400 300" role="img" aria-label="担当者がパソコンでMF給与にCSVを取り込み、ロボットが応援している">
+      <rect x="40" y="200" width="250" height="14" rx="4" fill="#f1dcb8"/>
+      <line x1="60" y1="214" x2="60" y2="285"/><line x1="270" y1="214" x2="270" y2="285"/>
+      <rect x="150" y="120" width="120" height="80" rx="8" fill="#fff"/>
+      <rect x="160" y="130" width="100" height="16" rx="4" fill="#a8dcbc"/>
+      <text x="210" y="143" font-size="11" text-anchor="middle">MF給与</text>
+      <rect x="182" y="164" width="56" height="22" rx="11" fill="#f6d55c"/>
+      <text x="210" y="180" font-size="12" text-anchor="middle">取込</text>
+      <!-- person -->
+      <path d="M70 200 q0 -60 50 -60 q46 0 46 60 z" fill="#aecbee"/>
+      <circle cx="118" cy="104" r="30" fill="#fbe3cf"/>
+      <path d="M88 100 q2 -34 32 -32 q30 2 28 30 q-14 -14 -32 -12 q-14 2 -28 14 z" fill="#2d2a26"/>
+      <circle cx="110" cy="108" r="3" fill="#2d2a26"/><circle cx="132" cy="108" r="3" fill="#2d2a26"/>
+      <path d="M114 118 q7 5 14 0" fill="none"/>
+      <path d="M150 170 q-14 10 -30 4" fill="none"/>
+      <use href="#robo" x="300" y="130" width="90" height="120" class="float"/>
+      <g class="twinkle"><path d="M330 100 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5 z" fill="#f6d55c"/></g>
+      <g class="twinkle" style="animation-delay:-.8s"><path d="M380 130 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" fill="#f5b8c4"/></g>
+      <path d="M20 290 Q200 280 390 290" fill="none"/>
+    </svg>
+  </div>
+  <div class="txt">
+    <span class="badge"><i>6</i>第6話</span>
+    <h2>さいごは、人の手で</h2>
+    <p>担当者がCSVを受け取り、<b>MF給与に取り込みます。</b>これで、今月のおはなしはおしまい。来月の末日に、またGASが目をさまします。</p>
+  </div>
+</section>
+
+<!-- summary -->
+<section class="block" id="summary">
+  <h2>おはなしのまとめ</h2>
+  <p class="lead">4つのことだけ、おぼえておいてください。</p>
+  <div class="cards">
+    <div class="card rv"><span class="q">いつ</span><strong>毎月末日</strong><p>月末日時点のデータ</p></div>
+    <div class="card rv"><span class="q">だれを</span><strong>在籍者全員と<br>今月の退職者</strong><p>入社予定の人は入れない</p></div>
+    <div class="card rv"><span class="q">どうやって</span><strong>全員分を<br>まるごと</strong><p>退職は退職日で知らせる</p></div>
+    <div class="card rv"><span class="q">どこへ</span><strong>Slackの<br>チャンネル</strong><p>取込は担当者が手で行う</p></div>
+  </div>
+</section>
+
+<!-- tools -->
+<section class="block" id="tools">
+  <h2>つかう道具は、シート2つ</h2>
+  <p class="lead">項目が変わったときは、対応表を直すだけです。</p>
+  <div class="tools">
+    <div class="tool rv">
+      <svg class="ill" viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="10" width="64" height="60" rx="8" fill="#fff"/><line x1="40" y1="10" x2="40" y2="70"/><line x1="8" y1="28" x2="72" y2="28"/><path d="M18 46 h12 M50 46 h12 M18 58 h12 M50 58 h12" fill="none" class="thin"/><path d="M33 44 l4 2 l-4 2" fill="none" class="thin"/></svg>
+      <div><h3>対応表</h3><p>SmartHRの項目とMF給与の項目の組み合わせと、値の変え方</p></div>
+    </div>
+    <div class="tool rv">
+      <svg class="ill" viewBox="0 0 80 80" aria-hidden="true"><path d="M16 8 h34 l14 14 v50 h-48 z" fill="#fff"/><path d="M50 8 v14 h14" fill="#a8dcbc"/><text x="40" y="54" font-size="13" text-anchor="middle">CSV</text></svg>
+      <div><h3>取込用シート</h3><p>MF給与の取込形式に並べたデータ。そのままCSVにして届ける</p></div>
     </div>
   </div>
-  <p class="xf-note">※ 項目名と値は例です。実際の対応は対応表で決めます。</p>
 </section>
 
-<section id="scope">
-  <div class="head rv"><div class="label"><b>03</b> / Scope</div><div><h2>対象と出力ルール</h2><p>在籍者全員と当月の退職者を、毎月すべて出力します。</p></div></div>
-  <div class="rules rv">
-    <div><div class="label">基準日</div><strong>月末日時点</strong><p>実行日の最新データ</p></div>
-    <div><div class="label">出力</div><strong>全件</strong><p>従業員番号で上書きされる</p></div>
-    <div><div class="label">退職</div><strong>退職日で連携</strong><p>MF給与の退職日の列に入れる</p></div>
-    <div><div class="label">項目</div><strong>取込項目すべて</strong><p>取込に必要な項目を網羅</p></div>
+<!-- promise -->
+<section class="block" id="promise">
+  <h2>うまくいくための、やくそく</h2>
+  <p class="lead">この3つがそろっていれば、GASは毎月まよわず働けます。</p>
+  <ul class="promise">
+    <li class="rv"><i>1</i>従業員番号が、SmartHRとMF給与で一致している</li>
+    <li class="rv"><i>2</i>SmartHRとSlackのトークンは、スクリプトプロパティにしまっておく</li>
+    <li class="rv"><i>3</i>Slackの届け先は、限られた人だけのプライベートチャンネルにする</li>
+  </ul>
+</section>
+
+<!-- sequel -->
+<section class="sequel rv" id="sequel">
+  <div>
+    <span class="badge"><i>★</i>つづきのおはなし（構想）</span>
+    <h2>いつか、取り込みもおまかせに</h2>
+    <p>MF給与には、外からデータを書き込むAPIがありません。そこで、画面での取り込みを<b>ClaudeがChromeで代わりに行う</b>ことを考えています。</p>
+    <div class="routes">
+      <div class="route"><b>Slackで頼む</b><span>PCで動くBotが受け取り、Claudeがすぐに取り込みます</span></div>
+      <div class="route"><b>定期的に見回る</b><span>PCで動くClaudeが1時間ごとに確認し、新しいCSVがあれば取り込みます</span></div>
+    </div>
+    <p class="warn">最後の「更新する」だけは、担当者が確かめてから押します。</p>
   </div>
-  <div class="tbl rv">
-    <div class="label">対象</div>
-    <div><div class="who">在籍者全員</div><div class="who">当月の退職者<small>退職日が当月内</small></div></div>
-    <div class="label">対象外</div>
-    <div class="x"><div class="who">入社予定者<small>給与計算の対象外</small></div><div class="who">過去の退職者<small>MF給与で退職済み</small></div></div>
-  </div>
-</section>
-
-<section id="sheets">
-  <div class="head rv"><div class="label"><b>04</b> / Sheets</div><div><h2>シート構成</h2><p>シートは2つです。項目が変わったときは対応表を直します。</p></div></div>
-  <ol class="list">
-    <li class="rv"><div class="label">Sheet 01</div><div><h3>対応表</h3><p>SmartHRの項目とMF給与の項目の対応と、値の変換方法</p></div></li>
-    <li class="rv"><div class="label">Sheet 02</div><div><h3>取込用シート</h3><p>MF給与の取込形式に並べたデータ。そのままCSVにして投稿する</p></div></li>
-  </ol>
-</section>
-
-<section id="premise">
-  <div class="head rv"><div class="label"><b>05</b> / Premise</div><div><h2>前提</h2></div></div>
-  <ol class="list">
-    <li class="simple rv"><div class="label">01</div><div>従業員番号がSmartHRとMF給与で一致している</div></li>
-    <li class="simple rv"><div class="label">02</div><div>SmartHRとSlackのトークンはスクリプトプロパティに保存する</div></li>
-    <li class="simple rv"><div class="label">03</div><div>CSVの文字コードはMF給与のサンプルに合わせる</div></li>
-    <li class="simple rv"><div class="label">04</div><div>投稿先は限られた人だけのプライベートチャンネルにする</div></li>
-  </ol>
-</section>
-
-<section id="future" class="future rv">
-  <div class="label"><b>Next</b> / Future</div>
-  <h2>今後：MF給与への取込も自動に</h2>
-  <p>MF給与には外から書き込めるAPIがありません。画面での取込を、ClaudeがChromeで代わりに行います。</p>
-  <div class="routes">
-    <div class="route"><h3>Slackから指示<small>すぐ実行</small></h3><div class="path"><span>Slackで指示</span><i></i><span>PCのBot</span><i></i><span>Claude</span><i></i><span>MF給与</span></div></div>
-    <div class="route"><h3>定期チェック<small>最大1時間待ち</small></h3><div class="path"><span>1時間ごとに確認</span><i></i><span>Claude</span><i></i><span>MF給与</span></div></div>
-  </div>
-  <p class="note"><span>!</span><span>最後の「更新する」は担当者が確認して押す。PCとChromeを起動し、MF給与にログインしておく。</span></p>
+  <svg class="ill" viewBox="0 0 360 260" role="img" aria-label="ロボットと、新しい仲間のお手伝い役が並んでパソコンを見ている">
+    <rect x="110" y="70" width="150" height="100" rx="10" fill="#fff"/>
+    <rect x="122" y="82" width="126" height="18" rx="4" fill="#a8dcbc"/>
+    <text x="185" y="96" font-size="11" text-anchor="middle">MF給与</text>
+    <rect x="150" y="124" width="70" height="24" rx="12" fill="#f6d55c"/><text x="185" y="141" font-size="12" text-anchor="middle">更新する</text>
+    <path d="M160 170 l-10 30 h70 l-10 -30" fill="#f1dcb8"/>
+    <use href="#robo" x="10" y="90" width="100" height="134"/>
+    <g class="float d1">
+      <path d="M300 96 l14 30 l32 4 l-24 22 l7 32 l-29 -16 l-29 16 l7 -32 l-24 -22 l32 -4 z" fill="#f5b8c4"/>
+      <circle cx="292" cy="146" r="3" fill="#2d2a26"/><circle cx="308" cy="146" r="3" fill="#2d2a26"/>
+      <path d="M294 156 q6 5 12 0" fill="none"/>
+    </g>
+    <path d="M10 240 Q180 230 350 240" fill="none"/>
+  </svg>
 </section>
 
 </main>
-<footer><span>SmartHR → MF給与 従業員データ連携</span><span>SPEC</span></footer>
 
-<!-- Paper Shaders: hero background -->
+<footer>
+  <svg viewBox="0 0 120 160" aria-hidden="true"><use href="#robo"/></svg>
+  <p>SmartHR → MF給与　従業員データ連携 仕様書</p>
+</footer>
+
+<!-- Paper Shaders: soft pastel paper background in the hero -->
 <script type="module">
 import {ShaderMount, meshGradientFragmentShader, getShaderColorFromString} from 'https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.84/+esm';
 const el=document.getElementById('shader');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile=matchMedia('(max-width:768px),(pointer:coarse)').matches;
-const speed=reduce?0:.35;
-const colors=['#07080a','#151a3d','#3a3f9a','#0c2c35','#07080a'].map(getShaderColorFromString);
+const speed=reduce?0:.25;
+const colors=['#fffdf6','#fdf0c2','#e2f4e8','#e6effb','#fde6ea'].map(getShaderColorFromString);
 try{
   const m=new ShaderMount(el,meshGradientFragmentShader,{
-    u_colors:colors,u_colorsCount:colors.length,u_distortion:.85,u_swirl:.35,u_grainMixer:0,u_grainOverlay:.12,
+    u_colors:colors,u_colorsCount:colors.length,u_distortion:.8,u_swirl:.3,u_grainMixer:0,u_grainOverlay:.18,
     u_fit:0,u_scale:1,u_rotation:0,u_offsetX:0,u_offsetY:0,u_originX:.5,u_originY:.5,u_worldWidth:0,u_worldHeight:0
-  },undefined,speed,0,1,(mobile?1:1.5)*1920*1080);
+  },undefined,speed,0,1,(mobile?.8:1.5)*1920*1080);
   if(!reduce){
-    let vis=true;
-    const upd=()=>m.setSpeed(vis&&!document.hidden?speed:0);
+    let vis=true; const upd=()=>m.setSpeed(vis&&!document.hidden?speed:0);
     new IntersectionObserver(([e])=>{vis=e.isIntersecting;upd()}).observe(el);
     document.addEventListener('visibilitychange',upd);
   }
-}catch(e){el.style.background='radial-gradient(ellipse at 30% 30%,#1a1f4a,#07080a 70%)'}
+}catch(e){el.style.background='linear-gradient(160deg,#fdf0c2,#fffdf6 50%,#e2f4e8)'}
 </script>
 
 <script>
 addEventListener('DOMContentLoaded',()=>{
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const nav=document.getElementById('nav'), bar=document.getElementById('bar');
-  const links=[...nav.querySelectorAll('a')], secs=links.map(a=>document.querySelector(a.hash));
-  const onScroll=()=>{
-    const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;
-    bar.style.transform=`scaleX(${h>0?y/h:0})`;
-    nav.classList.toggle('solid',y>40);
-    let cur=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.4)cur=i});
-    links.forEach((a,i)=>a.classList.toggle('on',i===cur));
-  };
-  addEventListener('scroll',onScroll,{passive:true});onScroll();
-
-  // flow steps: active state + sticky visual
-  const steps=[...document.querySelectorAll('.steps li')], dots=[...document.querySelectorAll('.rail i')];
-  const big=document.getElementById('bigNum'), vt=document.getElementById('visTitle'), vl=document.getElementById('visLabel'), fill=document.getElementById('railFill');
-  const setStep=i=>{
-    steps.forEach((s,k)=>s.classList.toggle('on',k===i));
-    dots.forEach((d,k)=>d.classList.toggle('on',k<=i));
-    const n=String(i+1).padStart(2,'0');
-    if(big.textContent!==n){big.textContent=n;vl.textContent='Step '+n;vt.textContent=steps[i].querySelector('h3').textContent;
-      if(window.gsap&&!reduce)gsap.fromTo([big,vt],{y:24,opacity:0},{y:0,opacity:1,duration:.6,ease:'power3.out',stagger:.05});}
-    fill.style.height=(i/(steps.length-1)*100)+'%';
-  };
-  setStep(0);
-
-  if(!window.gsap||reduce){
-    const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&setStep(steps.indexOf(e.target))),{rootMargin:'-45% 0px -45% 0px'});
-    steps.forEach(s=>io.observe(s));
-    return;
-  }
+  if(!window.gsap||reduce) return;
   gsap.registerPlugin(ScrollTrigger);
 
-  // hero intro
-  gsap.from('.hero-in',{y:40,opacity:0,duration:1.2,ease:'power4.out',stagger:.12,delay:.1});
+  // hero entrance
+  gsap.from('.hero .kicker,.hero h1,.hero p',{y:24,opacity:0,duration:.9,ease:'back.out(1.6)',stagger:.12});
+  gsap.from('.hero .stage svg > *',{y:30,opacity:0,duration:.8,ease:'back.out(1.8)',stagger:.06,delay:.3});
 
-  // reveals
-  ScrollTrigger.batch('.rv',{start:'top 85%',once:true,onEnter:b=>gsap.from(b,{y:36,opacity:0,duration:1,ease:'power3.out',stagger:.08})});
-
-  steps.forEach((s,i)=>ScrollTrigger.create({trigger:s,start:'top 55%',end:'bottom 55%',onToggle:st=>st.isActive&&setStep(i)}));
-
-  // transform showcase: loop
-  const xf=document.getElementById('xf');
-  const srcRows=xf.querySelectorAll('.src .row'), dstRows=xf.querySelectorAll('.dst .row'), beam=xf.querySelector('.beam');
-  const tl=gsap.timeline({paused:true,repeat:-1,repeatDelay:1.6});
-  tl.set(dstRows,{opacity:0,x:-16}).set(srcRows,{opacity:1});
-  srcRows.forEach((r,i)=>{
-    const top=r.offsetTop+r.offsetHeight/2;
-    tl.to(r,{opacity:.35,duration:.25},i*.5)
-      .fromTo(beam,{top,opacity:0},{opacity:1,duration:.15},i*.5)
-      .to(beam,{opacity:0,duration:.3},i*.5+.2)
-      .to(dstRows[i],{opacity:1,x:0,duration:.45,ease:'power3.out'},i*.5+.15)
-      .to(r,{opacity:1,duration:.4},i*.5+.5);
+  // chapters: scene pops in, text slides
+  gsap.utils.toArray('.chapter').forEach(ch=>{
+    const tl=gsap.timeline({scrollTrigger:{trigger:ch,start:'top 75%'}});
+    tl.from(ch.querySelector('.scene'),{scale:.85,rotate:-3,opacity:0,duration:.8,ease:'back.out(1.7)'})
+      .from(ch.querySelectorAll('.txt > *'),{x:30,opacity:0,duration:.6,ease:'power3.out',stagger:.1},'-=.5');
   });
-  tl.to({}, {duration:1.4}).to(dstRows,{opacity:0,duration:.4,stagger:.04});
-  ScrollTrigger.create({trigger:xf,start:'top 75%',end:'bottom 15%',onToggle:st=>st.isActive?tl.play():tl.pause()});
+
+  // connectors draw
+  gsap.utils.toArray('.connector path').forEach(p=>{
+    gsap.from(p,{opacity:0,scaleY:.2,transformOrigin:'50% 0',duration:.8,ease:'power2.out',scrollTrigger:{trigger:p,start:'top 85%'}});
+  });
+
+  // ch2: folders hop from shelf to robot
+  gsap.from('#flyFolders .fly',{x:-120,y:40,rotate:-30,opacity:0,duration:.9,ease:'back.out(1.6)',stagger:.2,scrollTrigger:{trigger:'#ch2',start:'top 60%'}});
+
+  // ch3: translation rows appear one by one, loop while visible
+  const rows=gsap.utils.toArray('#honyaku .r span:last-child');
+  const htl=gsap.timeline({paused:true,repeat:-1,repeatDelay:1.8});
+  htl.set(rows,{opacity:0,x:-14}).to(rows,{opacity:1,x:0,duration:.4,ease:'back.out(2)',stagger:.45})
+     .fromTo('#mfLines line',{strokeDasharray:'0 200'},{strokeDasharray:'200 0',duration:.4,stagger:.45},'<');
+  ScrollTrigger.create({trigger:'#ch3',start:'top 70%',end:'bottom 20%',onToggle:s=>s.isActive?htl.play():htl.pause()});
+
+  // ch4: papers drop into the box
+  gsap.timeline({repeat:-1,repeatDelay:.8,scrollTrigger:{trigger:'#ch4',start:'top 70%',toggleActions:'play pause resume pause'}})
+    .fromTo('#papers .paper',{y:-20,opacity:0},{y:110,opacity:1,duration:1,ease:'power2.in',stagger:.4})
+    .to('#papers .paper',{opacity:0,duration:.2},'-=.2');
+
+  // ch5: paper plane flies along the path with scroll
+  const path=document.getElementById('flight'), plane=document.getElementById('plane'), L=path.getTotalLength();
+  const place=t=>{const a=path.getPointAtLength(L*t), b=path.getPointAtLength(Math.min(L,L*t+1));
+    plane.setAttribute('transform',`translate(${a.x} ${a.y}) rotate(${Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+20})`)};
+  place(0);
+  ScrollTrigger.create({trigger:'#ch5',start:'top 80%',end:'bottom 40%',scrub:.6,onUpdate:s=>place(s.progress)});
+
+  // cards & items
+  ScrollTrigger.batch('.rv',{start:'top 88%',once:true,onEnter:b=>gsap.from(b,{y:30,opacity:0,duration:.7,ease:'back.out(1.6)',stagger:.1})});
 });
 </script>
 </body>
