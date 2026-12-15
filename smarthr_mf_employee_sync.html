@@ -588,31 +588,31 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
 
 <!-- Paper Shaders: soft pastel paper background in the hero -->
 <script type="module">
-import {ShaderMount, meshGradientFragmentShader, getShaderColorFromString} from 'https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.84/+esm';
+import {ShaderMount, meshGradientFragmentShader, getShaderColorFromString} from './vendor/paper-shaders/dist/index.js';
 const el=document.getElementById('shader');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile=matchMedia('(max-width:768px),(pointer:coarse)').matches;
 const speed=reduce?0:.25;
 const P={
-  base:['#fffdf6','#fdf0c2','#e2f4e8','#e6effb','#fde6ea'],
-  y:['#fffaf0','#fde39a','#fff3cf','#fbdcb8','#fff8e6'],
-  b:['#f4f9ff','#c6dcfa','#e3edfb','#d6ecfb','#ecf0ff'],
-  m:['#f4fcf7','#c3ead2','#dff3e6','#e3f4cf','#eefaf1'],
-  p:['#fff7f0','#f9d3b6','#fde8d6','#fcdcbc','#fff1e6'],
-  k:['#fff6f8','#f6c9d5','#fde3e9','#efd3f2','#ffeef2'],
-  g:['#f7fcf0','#d6ecaa','#e6f4cf','#cfeedb','#f2faE6'],
-  v:['#f7f5ff','#dcd3fa','#e9e3fb','#d8e5fb','#f4eeff']};
+  base:['#fff8e8','#fde7a6','#d4f0dc','#d9e6fb','#fbd9e2'],
+  y:['#fff3c4','#fbd96b','#ffe9a3','#f7c76a','#fff6d6'],
+  b:['#e3efff','#a9cbf7','#cfe1fb','#b9dcf7','#e6e9ff'],
+  m:['#e2f7e9','#9edcb4','#c9eed6','#cdeeb0','#e8f8ec'],
+  p:['#ffeadb','#f6b98f','#fbd6bb','#f9c79c','#fff0e3'],
+  k:['#ffe6ec','#f3a9bd','#f9cfda','#e7b8ef','#ffe9ef'],
+  g:['#eef8dc','#c3e58a','#dcf0b8','#b8e6c8','#f2f9e2'],
+  v:['#efebff','#c7b9f6','#ddd4fa','#c4d6f7','#f0e9ff']};
 const toV=k=>P[k].map(c=>getShaderColorFromString(c.toLowerCase()));
 let cur=toV('base').map(c=>[...c]), target=toV('base'), raf=0;
 try{
   const m=new ShaderMount(el,meshGradientFragmentShader,{
-    u_colors:cur,u_colorsCount:cur.length,u_distortion:.8,u_swirl:.3,u_grainMixer:0,u_grainOverlay:.16,
+    u_colors:cur.map(c=>[...c]),u_colorsCount:cur.length,u_distortion:.8,u_swirl:.3,u_grainMixer:0,u_grainOverlay:.16,
     u_fit:0,u_scale:1,u_rotation:0,u_offsetX:0,u_offsetY:0,u_originX:.5,u_originY:.5,u_worldWidth:0,u_worldHeight:0
   },undefined,speed,0,1,(mobile?.5:1)*1920*1080);
   // blend toward the active section's palette
-  const step=()=>{let d=0;cur.forEach((c,i)=>c.forEach((v,j)=>{const n=v+(target[i][j]-v)*.06;d+=Math.abs(target[i][j]-n);c[j]=n}));
-    m.setUniforms({u_colors:cur});raf=d>.002?requestAnimationFrame(step):0};
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){target=toV(e.target.dataset.bg);if(reduce){cur=target.map(c=>[...c]);m.setUniforms({u_colors:cur})}else if(!raf)raf=requestAnimationFrame(step)}}),{rootMargin:'-45% 0px -45% 0px'});
+  const step=()=>{let d=0;cur.forEach((c,i)=>c.forEach((v,j)=>{const n=v+(target[i][j]-v)*.08;d+=Math.abs(target[i][j]-n);c[j]=n}));
+    m.setUniforms({u_colors:cur.map(c=>[...c])});raf=d>.002?requestAnimationFrame(step):0};
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){target=toV(e.target.dataset.bg);if(reduce){cur=target.map(c=>[...c]);m.setUniforms({u_colors:cur.map(c=>[...c])})}else if(!raf)raf=requestAnimationFrame(step)}}),{rootMargin:'-45% 0px -45% 0px'});
   document.querySelectorAll('[data-bg]').forEach(x=>io.observe(x));
   if(!reduce) document.addEventListener('visibilitychange',()=>m.setSpeed(document.hidden?0:speed));
 }catch(e){el.style.background='linear-gradient(160deg,#fdf0c2,#fffdf6 50%,#e2f4e8)'}
