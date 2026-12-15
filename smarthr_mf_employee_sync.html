@@ -45,7 +45,7 @@ header nav a.cta{background:var(--yel);border:1.5px solid var(--ink);box-shadow:
 
 /* hero */
 .hero{position:relative;padding:110px 20px 40px;text-align:center;overflow:hidden;isolation:isolate}
-#shader{position:absolute;inset:0;z-index:-1;opacity:.9}
+#shader{position:fixed;inset:0;z-index:-1}
 #shader canvas{width:100%!important;height:100%!important;display:block}
 .hero .kicker{display:inline-block;font-size:14px;font-weight:700;padding:4px 16px;border:1.5px solid var(--ink);border-radius:999px;background:#fff}
 .hero h1{font-size:clamp(28px,5vw,52px);margin:18px 0 10px}
@@ -70,8 +70,8 @@ main{max-width:1080px;margin:0 auto;padding:0 20px}
 .connector path{stroke:var(--ink);stroke-width:1.6;stroke-dasharray:2 10;stroke-linecap:round;fill:none}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.chip{font-size:14px;font-weight:700;padding:5px 14px;border:1.5px solid var(--ink);border-radius:999px;background:#fff}
-.chip.ok{background:var(--mint)} .chip.no{background:#eee;color:var(--sub);text-decoration:line-through;text-decoration-thickness:2px}
+.chip{font-size:13px;font-weight:700;line-height:1;padding:7px 12px;border:1px solid rgba(45,42,38,.18);border-radius:999px;background:#fff}
+.chip.ok{background:#e4f5ea;border-color:#a7d8b7;color:#1e6a3c}.chip.ok::before{content:"✓ "}.chip.no{background:#f3f1ed;color:#8b857c}.chip.no::before{content:"✕ "}
 
 .honyaku{margin-top:20px;border:1.5px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 2px 0 rgba(45,42,38,.15);overflow:hidden;font-size:14px}
 .honyaku .hd,.honyaku .r{display:grid;grid-template-columns:1fr 34px 1fr}
@@ -82,6 +82,32 @@ main{max-width:1080px;margin:0 auto;padding:0 20px}
 .honyaku small{display:block;color:var(--sub);font-size:12px}
 .honyaku .r span:last-child{background:#f4fbf6}
 .note{font-size:13px;color:var(--sub);margin-top:8px}
+
+
+/* step colors */
+#ch1 .badge{background:#f6d55c}#ch2 .badge{background:#aecbee}#ch3 .badge{background:#a8dcbc}
+#ch4 .badge{background:#f7c9a6}#ch5 .badge{background:#f5b8c4}#ch6 .badge{background:#c9e34a}
+.sequel .badge{background:#d9d0fb}
+.badge{font-size:13px;padding:5px 14px}
+/* badges */
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bdg{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;line-height:1;letter-spacing:.04em;padding:6px 10px;border-radius:999px;border:1px solid rgba(45,42,38,.18);background:#fff;color:var(--ink);white-space:nowrap}
+.bdg.auto{background:#e4f5ea;border-color:#a7d8b7;color:#1e6a3c}
+.bdg.hand{background:#fff2d2;border-color:#efcd7c;color:#8a5800}
+.bdg.auto::before,.bdg.hand::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.bdg.sys{background:#edf2fb;border-color:#bccfee;color:#2c4f9e}
+.bdg.info{background:#f5f1ea;border-color:#e0d6c6;color:#5f5a53}
+.bdg.warn{background:#fde8ec;border-color:#f1b9c5;color:#a23a52}
+.meta+h2,.meta+h3{margin-top:12px}
+.txt .meta.sub{margin-top:14px}
+.hero .meta{justify-content:center;margin-top:18px}
+.tool .meta{margin-bottom:6px}
+.promise li{justify-content:flex-start}
+.promise li .bdg{margin-left:auto}
+.route{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.route b{min-width:7em}
+.route span:not(.bdg){flex:1 1 220px}
+.sequel .warn{display:flex;align-items:center;gap:10px}
 
 /* summary */
 .block{padding:clamp(64px,10vh,110px) 0 0}
@@ -147,6 +173,7 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
 </style>
 </head>
 <body>
+<div id="shader" aria-hidden="true"></div>
 
 <!-- shared illustration: one island, cropped per scene -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -391,11 +418,11 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
   </nav>
 </header>
 
-<section class="hero" id="top">
-  <div id="shader" aria-hidden="true"></div>
+<section class="hero" id="top" data-bg="base">
   <span class="kicker">仕様書</span>
   <h1><span class="nb">SmartHR → MF給与</span> <span class="nb"><em>従業員データ連携</em></span></h1>
   <p><span class="nb">毎月末日、SmartHRの従業員データを</span><span class="nb">MF給与の取込用CSVにして、</span><span class="nb">Slackに投稿します。</span></p>
+  <div class="meta"><span class="bdg auto">毎月末日に自動実行</span><span class="bdg info">在籍者全員＋当月の退職者</span><span class="bdg info">毎月全件出力</span><span class="bdg hand">取込は手作業</span></div>
   <div class="stage">
     <svg class="crop" viewBox="40 110 1120 794" role="img" aria-label="処理の流れ全体を表した島のイラスト"><use href="#island"/></svg>
   </div>
@@ -404,27 +431,29 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
 <main>
 
 <!-- 1 -->
-<section class="chapter" id="ch1">
+<section class="chapter" id="ch1" data-bg="y">
   <div class="scene">
     <svg class="crop" viewBox="80 170 420 298" role="img" aria-label="月末の時計台。カレンダーの31日"><use href="#island"/></svg>
   </div>
   <div class="txt">
-    <span class="badge">STEP 01</span>
+    <div class="meta"><span class="badge">STEP 01</span><span class="bdg auto">自動</span><span class="bdg sys">GAS</span><span class="bdg sys">時間主導トリガー</span></div>
     <h2>起動</h2>
     <p>毎月末日にGASが起動します。GASには月末を指定するトリガーがないため、<b>毎日起動して翌日が1日のときだけ</b>処理を進めます。</p>
+    <div class="meta sub"><span class="bdg info">毎日起動・翌日が1日なら実行</span></div>
   </div>
 </section>
 <svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M30 0 Q110 40 60 90"/></svg>
 
 <!-- 2 -->
-<section class="chapter" id="ch2">
+<section class="chapter" id="ch2" data-bg="b">
   <div class="scene">
     <svg class="crop" viewBox="380 100 420 298" role="img" aria-label="SmartHRのビルから、フォルダを運ぶ人と犬"><use href="#island"/></svg>
   </div>
   <div class="txt">
-    <span class="badge">STEP 02</span>
+    <div class="meta"><span class="badge">STEP 02</span><span class="bdg auto">自動</span><span class="bdg sys">SmartHR API</span></div>
     <h2>取得</h2>
     <p>SmartHRのAPIから従業員データを取得します。月末日に実行するため、<b>月末日時点のデータ</b>になります。</p>
+    <div class="meta sub"><span class="bdg info">月末日時点</span></div>
     <div class="chips">
       <span class="chip ok">在籍者全員</span><span class="chip ok">当月の退職者</span>
       <span class="chip no">入社予定者</span><span class="chip no">過去の退職者</span>
@@ -435,14 +464,15 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
 <svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M90 0 Q10 40 60 90"/></svg>
 
 <!-- 3 -->
-<section class="chapter" id="ch3">
+<section class="chapter" id="ch3" data-bg="m">
   <div class="scene">
     <svg class="crop" viewBox="720 220 420 298" role="img" aria-label="テーブルで項目を対応表どおりに書き換える2人"><use href="#island"/></svg>
   </div>
   <div class="txt">
-    <span class="badge">STEP 03</span>
+    <div class="meta"><span class="badge">STEP 03</span><span class="bdg auto">自動</span><span class="bdg sys">対応表</span></div>
     <h2>変換</h2>
     <p><b>対応表</b>にもとづき、項目名と値の形式をMF給与の取込形式にそろえます。退職者は<b>退職日の列</b>で連携します。</p>
+    <div class="meta sub"><span class="bdg info">退職は退職日の列で連携</span></div>
     <div class="honyaku" id="honyaku">
       <div class="hd"><span>SmartHR</span><span></span><span>MF給与</span></div>
       <div class="r"><span>社員番号<small>0002</small></span><span>→</span><span>従業員番号<small>0002</small></span></div>
@@ -456,45 +486,48 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
 <svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M30 0 Q110 40 60 90"/></svg>
 
 <!-- 4 -->
-<section class="chapter" id="ch4">
+<section class="chapter" id="ch4" data-bg="p">
   <div class="scene">
     <svg class="crop" viewBox="760 470 420 298" role="img" aria-label="CSVを箱に詰める梱包場"><use href="#island"/></svg>
   </div>
   <div class="txt">
-    <span class="badge">STEP 04</span>
+    <div class="meta"><span class="badge">STEP 04</span><span class="bdg auto">自動</span><span class="bdg sys">取込用シート</span><span class="bdg sys">CSV</span></div>
     <h2>CSV作成</h2>
     <p>取込用シートをCSVに出力します。<b>毎月全件</b>を出力し、MF給与は従業員番号をキーに上書きします。文字コードはMF給与のサンプルに合わせます。</p>
+    <div class="meta sub"><span class="bdg info">毎月全件</span><span class="bdg info">従業員番号で上書き</span><span class="bdg info">文字コードはMFのサンプルに合わせる</span></div>
   </div>
 </section>
 <svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M90 0 Q10 40 60 90"/></svg>
 
 <!-- 5 -->
-<section class="chapter" id="ch5">
+<section class="chapter" id="ch5" data-bg="k">
   <div class="scene">
     <svg class="crop" viewBox="440 560 420 298" role="img" aria-label="Slackの「#給与」ポストへ封筒を運ぶ鳥"><use href="#island"/></svg>
   </div>
   <div class="txt">
-    <span class="badge">STEP 05</span>
+    <div class="meta"><span class="badge">STEP 05</span><span class="bdg auto">自動</span><span class="bdg sys">Slack Bot</span></div>
     <h2>Slack投稿</h2>
     <p>Slack Botが指定チャンネルにCSVを投稿します。個人情報を含むため、<b>限られたメンバーのプライベートチャンネル</b>にします。</p>
+    <div class="meta sub"><span class="bdg warn">プライベートチャンネル限定</span></div>
   </div>
 </section>
 <svg class="connector" viewBox="0 0 120 90" aria-hidden="true"><path d="M30 0 Q110 40 60 90"/></svg>
 
 <!-- 6 -->
-<section class="chapter" id="ch6">
+<section class="chapter" id="ch6" data-bg="g">
   <div class="scene">
     <svg class="crop" viewBox="80 480 420 298" role="img" aria-label="MF給与のオフィスで、担当者がCSVを取り込む"><use href="#island"/></svg>
   </div>
   <div class="txt">
-    <span class="badge">STEP 06</span>
+    <div class="meta"><span class="badge">STEP 06</span><span class="bdg hand">手作業</span><span class="bdg sys">MF給与</span></div>
     <h2>取込</h2>
     <p>担当者がCSVを受け取り、<b>MF給与に取り込みます。</b></p>
+    <div class="meta sub"><span class="bdg info">担当者が実施</span></div>
   </div>
 </section>
 
 <!-- summary -->
-<section class="block" id="summary">
+<section class="block" id="summary" data-bg="base">
   <h2>要点</h2>
   <p class="lead">押さえておく4つのルール。</p>
   <div class="cards">
@@ -512,11 +545,11 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
   <div class="tools">
     <div class="tool rv">
       <svg class="ill" viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="10" width="64" height="60" rx="8" fill="#fff"/><line x1="40" y1="10" x2="40" y2="70"/><line x1="8" y1="28" x2="72" y2="28"/><path d="M18 46 h12 M50 46 h12 M18 58 h12 M50 58 h12" fill="none" class="thin"/><path d="M33 44 l4 2 l-4 2" fill="none" class="thin"/></svg>
-      <div><h3>対応表</h3><p>SmartHRの項目とMF給与の項目の対応と、値の変換方法</p></div>
+      <div><div class="meta"><span class="bdg sys">設定</span><span class="bdg info">項目が変わったら編集</span></div><h3>対応表</h3><p>SmartHRの項目とMF給与の項目の対応と、値の変換方法</p></div>
     </div>
     <div class="tool rv">
       <svg class="ill" viewBox="0 0 80 80" aria-hidden="true"><path d="M16 8 h34 l14 14 v50 h-48 z" fill="#fff"/><path d="M50 8 v14 h14" fill="#a8dcbc"/><text x="40" y="54" font-size="13" text-anchor="middle">CSV</text></svg>
-      <div><h3>取込用シート</h3><p>MF給与の取込形式に並べたデータ。そのままCSVにして投稿する</p></div>
+      <div><div class="meta"><span class="bdg auto">自動で作成</span><span class="bdg info">CSVの元データ</span></div><h3>取込用シート</h3><p>MF給与の取込形式に並べたデータ。そのままCSVにして投稿する</p></div>
     </div>
   </div>
 </section>
@@ -526,23 +559,23 @@ footer p{font-size:14px;color:var(--sub);margin-top:8px}
   <h2>前提</h2>
   <p class="lead">運用を始める前にそろえておくこと。</p>
   <ul class="promise">
-    <li class="rv"><i>1</i>従業員番号がSmartHRとMF給与で一致している</li>
-    <li class="rv"><i>2</i>SmartHRとSlackのトークンはスクリプトプロパティに保存する</li>
-    <li class="rv"><i>3</i>投稿先は限られたメンバーだけのプライベートチャンネルにする</li>
+    <li class="rv"><i>1</i>従業員番号がSmartHRとMF給与で一致している<span class="bdg info">データ</span></li>
+    <li class="rv"><i>2</i>SmartHRとSlackのトークンはスクリプトプロパティに保存する<span class="bdg warn">セキュリティ</span></li>
+    <li class="rv"><i>3</i>投稿先は限られたメンバーだけのプライベートチャンネルにする<span class="bdg warn">セキュリティ</span></li>
   </ul>
 </section>
 
 <!-- sequel -->
-<section class="sequel rv" id="sequel">
+<section class="sequel rv" id="sequel" data-bg="v">
   <div>
-    <span class="badge"><i>→</i>今後の構想</span>
+    <div class="meta"><span class="badge">今後の構想</span><span class="bdg sys">Claude in Chrome</span></div>
     <h2>MF給与への取込の自動化</h2>
     <p>MF給与には外部から書き込めるAPIがないため、画面での取込を<b>ClaudeがChromeで代わりに行う</b>構想です。</p>
     <div class="routes">
-      <div class="route"><b>Slackから指示</b><span>PCで動くBotが指示を受け、Claudeが取り込む（即時）</span></div>
-      <div class="route"><b>定期チェック</b><span>PCで動くClaudeが1時間ごとに確認し、新しいCSVがあれば取り込む</span></div>
+      <div class="route"><b>Slackから指示</b><span class="bdg auto">即時</span><span>PCで動くBotが指示を受け、Claudeが取り込む</span></div>
+      <div class="route"><b>定期チェック</b><span class="bdg info">最大1時間待ち</span><span>PCで動くClaudeが1時間ごとに確認し、新しいCSVがあれば取り込む</span></div>
     </div>
-    <p class="warn">最後の「更新する」は担当者が確認して押す。</p>
+    <p class="warn"><span class="bdg hand">人が確認</span>最後の「更新する」は担当者が確認して押す。</p>
   </div>
   <div class="scene"><svg class="crop" viewBox="80 480 420 298" role="img" aria-label="MF給与のオフィス"><use href="#island"/></svg></div>
 </section>
@@ -560,17 +593,28 @@ const el=document.getElementById('shader');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile=matchMedia('(max-width:768px),(pointer:coarse)').matches;
 const speed=reduce?0:.25;
-const colors=['#fffdf6','#fdf0c2','#e2f4e8','#e6effb','#fde6ea'].map(getShaderColorFromString);
+const P={
+  base:['#fffdf6','#fdf0c2','#e2f4e8','#e6effb','#fde6ea'],
+  y:['#fffaf0','#fde39a','#fff3cf','#fbdcb8','#fff8e6'],
+  b:['#f4f9ff','#c6dcfa','#e3edfb','#d6ecfb','#ecf0ff'],
+  m:['#f4fcf7','#c3ead2','#dff3e6','#e3f4cf','#eefaf1'],
+  p:['#fff7f0','#f9d3b6','#fde8d6','#fcdcbc','#fff1e6'],
+  k:['#fff6f8','#f6c9d5','#fde3e9','#efd3f2','#ffeef2'],
+  g:['#f7fcf0','#d6ecaa','#e6f4cf','#cfeedb','#f2faE6'],
+  v:['#f7f5ff','#dcd3fa','#e9e3fb','#d8e5fb','#f4eeff']};
+const toV=k=>P[k].map(c=>getShaderColorFromString(c.toLowerCase()));
+let cur=toV('base').map(c=>[...c]), target=toV('base'), raf=0;
 try{
   const m=new ShaderMount(el,meshGradientFragmentShader,{
-    u_colors:colors,u_colorsCount:colors.length,u_distortion:.8,u_swirl:.3,u_grainMixer:0,u_grainOverlay:.18,
+    u_colors:cur,u_colorsCount:cur.length,u_distortion:.8,u_swirl:.3,u_grainMixer:0,u_grainOverlay:.16,
     u_fit:0,u_scale:1,u_rotation:0,u_offsetX:0,u_offsetY:0,u_originX:.5,u_originY:.5,u_worldWidth:0,u_worldHeight:0
-  },undefined,speed,0,1,(mobile?.8:1.5)*1920*1080);
-  if(!reduce){
-    let vis=true; const upd=()=>m.setSpeed(vis&&!document.hidden?speed:0);
-    new IntersectionObserver(([e])=>{vis=e.isIntersecting;upd()}).observe(el);
-    document.addEventListener('visibilitychange',upd);
-  }
+  },undefined,speed,0,1,(mobile?.5:1)*1920*1080);
+  // blend toward the active section's palette
+  const step=()=>{let d=0;cur.forEach((c,i)=>c.forEach((v,j)=>{const n=v+(target[i][j]-v)*.06;d+=Math.abs(target[i][j]-n);c[j]=n}));
+    m.setUniforms({u_colors:cur});raf=d>.002?requestAnimationFrame(step):0};
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){target=toV(e.target.dataset.bg);if(reduce){cur=target.map(c=>[...c]);m.setUniforms({u_colors:cur})}else if(!raf)raf=requestAnimationFrame(step)}}),{rootMargin:'-45% 0px -45% 0px'});
+  document.querySelectorAll('[data-bg]').forEach(x=>io.observe(x));
+  if(!reduce) document.addEventListener('visibilitychange',()=>m.setSpeed(document.hidden?0:speed));
 }catch(e){el.style.background='linear-gradient(160deg,#fdf0c2,#fffdf6 50%,#e2f4e8)'}
 </script>
 
